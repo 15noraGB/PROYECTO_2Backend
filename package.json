@@ -12,12 +12,14 @@
     "dev:atlas": "node --env-file=atlas-credentials.env ./src/index.ts"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
     "mongoose": "^9.12.1"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/express-session": "^1.19.0",
