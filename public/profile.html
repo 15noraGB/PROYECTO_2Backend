@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineTrack - Mi Perfil</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; }
+    .card { padding: 20px; border: 1px solid #ccc; border-radius: 8px; }
+    button { padding: 10px 16px; font-size: 16px; background: #c0392b; color: #fff; border: none; cursor: pointer; margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="saludo">Comprobando sesión...</h1>
+    <p id="detalle"></p>
+    <button id="logoutBtn" style="display: none;">Cerrar sesión</button>
+  </div>
+
+  <script>
+    async function cargarPerfil() {
+      const res = await fetch('/api/me');
+      const texto = await res.text();
+
+      if (!res.ok) {
+        document.getElementById('saludo').textContent = `Error ${res.status}`;
+        document.getElementById('detalle').textContent = `Respuesta del servidor: ${texto}`;
+        return;
+      }
+
+      const data = JSON.parse(texto);
+      document.getElementById('saludo').textContent = `Hola, ${data.username}`;
+      document.getElementById('detalle').textContent = `Tu sesión está activa (ID: ${data.userId})`;
+      document.getElementById('logoutBtn').style.display = 'inline-block';
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    });
+
+    cargarPerfil();
+  </script>
+</body>
+</html>
