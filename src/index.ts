@@ -3,6 +3,8 @@ import cookieParser from 'cookie-parser';
 import session from 'express-session';
 import { connectDb } from './config/db.ts';
 import authRoutes from './routes/auth.routes.ts';
+// Arriba junto a los imports:
+import movieRoutes from './routes/movie.routes.ts';
 
 const app: Express = express();
 
@@ -26,8 +28,9 @@ app.use(session({
   }
 }));
 
-// 4. Rutas de la API[cite: 35]
+// 4. Rutas de la API
 app.use('/api', authRoutes);
+app.use('/api', movieRoutes);
 
 // 5. Servir archivos estáticos desde la carpeta public (HTML, CSS, JS)
 app.use(express.static('public'));
