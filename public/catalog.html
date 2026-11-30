@@ -2,39 +2,112 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>CineTrack - Prueba de Catálogo y Reseñas</title>
+  <title>CineTrack - Panel de Pruebas Backend</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 700px; margin: 30px auto; padding: 20px; }
-    form, .movie-card { border: 1px solid #ccc; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
-    input, textarea, button { display: block; width: 100%; margin-top: 8px; padding: 8px; box-sizing: border-box; }
-    button { background: #111; color: #fff; border: none; cursor: pointer; }
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 30px auto; padding: 20px; }
+    .box, .movie-card { border: 1px solid #ccc; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+    input, select, button { padding: 8px; margin-top: 6px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button { background: #111; color: #fff; border: none; cursor: pointer; border-radius: 4px; }
+    button.danger { background: #c0392b; }
+    button.secondary { background: #2980b9; }
+    #status { font-weight: bold; margin: 15px 0; }
   </style>
 </head>
 <body>
-  <h1>Catálogo CineTrack</h1>
+  <h1>Panel de Pruebas Backend - CineTrack</h1>
   <p><a href="/login.html">Ir a Login</a> | <a href="/profile.html">Ir a Mi Perfil</a></p>
-
-  <!-- Formulario POST /api/movies -->
-  <form id="movieForm">
-    <h3>Añadir nueva película (requiere sesión)</h3>
-    <input type="text" id="title" placeholder="Título (ej. Interstellar)" required>
-    <input type="number" id="year" placeholder="Año (ej. 2014)" required>
-    <input type="text" id="genre" placeholder="Género (ej. Ciencia Ficción)" required>
-    <input type="text" id="director" placeholder="Director (ej. Christopher Nolan)" required>
-    <button type="submit">Guardar película</button>
-  </form>
-
   <p id="status"></p>
+
+  <!-- 1. Mi Lista de Seguimiento (Watchlist) -->
+  <div class="box">
+    <h2>Mi Watchlist (Requiere sesión)</h2>
+    <ul id="watchlistUl"><li>Cargando...</li></ul>
+  </div>
+
+  <!-- 2. Buscador y filtro -->
+  <div class="box">
+    <h2>Buscar / Filtrar Películas</h2>
+    <div class="row">
+      <input type="text" id="searchInput" placeholder="Buscar por título (ej. Inception)">
+      <input type="text" id="genreInput" placeholder="Filtrar por género (ej. Ciencia Ficción)">
+      <button onclick="loadMovies()">Filtrar</button>
+      <button class="secondary" onclick="document.getElementById('searchInput').value=''; document.getElementById('genreInput').value=''; loadMovies();">Ver todas</button>
+    </div>
+  </div>
+
+  <!-- 3. Añadir película -->
+  <div class="box">
+    <h2>Añadir nueva película</h2>
+    <form id="movieForm" class="row">
+      <input type="text" id="title" placeholder="Título" required>
+      <input type="number" id="year" placeholder="Año" required>
+      <input type="text" id="genre" placeholder="Género" required>
+      <input type="text" id="director" placeholder="Director" required>
+      <button type="submit">Guardar película</button>
+    </form>
+  </div>
+
+  <!-- 4. Catálogo -->
+  <h2>Catálogo de Películas</h2>
   <div id="moviesList"></div>
 
   <script>
     const statusEl = document.getElementById('status');
-    const moviesList = document.getElementById('moviesList');
 
-    // Cargar películas (GET /api/movies) y sus reseñas (GET /api/movies/:id/reviews)
+    function setStatus(msg, ok = true) {
+      statusEl.textContent = (ok ? '✅ ' : '❌ ') + msg;
+    }
+
+    // Cargar Watchlist (GET /api/watchlist)
+    async function loadWatchlist() {
+      const ul = document.getElementById('watchlistUl');
+      const res = await fetch('/api/watchlist');
+      if (!res.ok) {
+        ul.innerHTML = '<li>Inicia sesión en /login.html para ver tu Watchlist</li>';
+        return;
+      }
+      const list = await res.json();
+      ul.innerHTML = list.length === 0
+        ? '<li>Tu lista está vacía</li>'
+        : list.map(item => `
+            <li>
+              <strong>${item.movie?.title ?? 'Película eliminada'}</strong> — Estado: <em>${item.status === 'watched' ? 'Vista' : 'Pendiente'}</em>
+              <button class="danger" onclick="removeWatchlist('${item.movie?._id}')">Quitar</button>
+            </li>
+          `).join('');
+    }
+
+    // Añadir/Actualizar Watchlist (POST /api/watchlist)
+    async function addWatchlist(movieId, status) {
+      const res = await fetch('/api/watchlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ movieId, status })
+      });
+      const data = await res.json();
+      setStatus(res.ok ? `Guardada en Watchlist como "${status}"` : data.error, res.ok);
+      if (res.ok) loadWatchlist();
+    }
+
+    // Quitar de Watchlist (DELETE /api/watchlist/:movieId)
+    async function removeWatchlist(movieId) {
+      const res = await fetch(`/api/watchlist/${movieId}`, { method: 'DELETE' });
+      setStatus(res.ok ? 'Quitada de la Watchlist' : 'Error al quitar', res.ok);
+      if (res.ok) loadWatchlist();
+    }
+
+    // Cargar Películas con filtros (GET /api/movies?search=...&genre=...)
     async function loadMovies() {
-      const res = await fetch('/api/movies');
+      const search = document.getElementById('searchInput').value;
+      const genre = document.getElementById('genreInput').value;
+      const params = new URLSearchParams();
+      if (search) params.append('search', search);
+      if (genre) params.append('genre', genre);
+
+      const res = await fetch(`/api/movies?${params.toString()}`);
       const movies = await res.json();
+      const moviesList = document.getElementById('moviesList');
       moviesList.innerHTML = '';
 
       for (const m of movies) {
@@ -46,12 +119,23 @@
         div.innerHTML = `
           <h3>${m.title} (${m.year})</h3>
           <p><strong>Director:</strong> ${m.director} | <strong>Género:</strong> ${m.genre}</p>
-          <p><em>ID: ${m._id}</em></p>
+          <div class="row">
+            <button class="secondary" onclick="addWatchlist('${m._id}', 'pending')">+ Pendiente</button>
+            <button class="secondary" onclick="addWatchlist('${m._id}', 'watched')">+ Vista</button>
+            <input type="number" id="year-${m._id}" value="${m.year}" style="width: 85px;">
+            <button onclick="editMovieYear('${m._id}')">Guardar Año</button>
+            <button class="danger" onclick="deleteMovie('${m._id}')">Eliminar Película</button>
+          </div>
           <h4>Reseñas (${reviews.length}):</h4>
           <ul>
-            ${reviews.map(r => `<li><strong>${r.user?.username ?? 'Usuario'}</strong> (${r.rating}/10): ${r.comment}</li>`).join('')}
+            ${reviews.map(r => `
+              <li>
+                <strong>${r.user?.username ?? 'Usuario'}</strong> (${r.rating}/10): ${r.comment}
+                <button class="danger" onclick="deleteReview('${r._id}')">Borrar</button>
+              </li>
+            `).join('')}
           </ul>
-          <form onsubmit="addReview(event, '${m._id}')">
+          <form class="row" onsubmit="addReview(event, '${m._id}')">
             <input type="number" id="rating-${m._id}" min="1" max="10" placeholder="Nota (1-10)" required>
             <input type="text" id="comment-${m._id}" placeholder="Escribe tu reseña..." required>
             <button type="submit">Publicar reseña</button>
@@ -75,11 +159,41 @@
         })
       });
       const data = await res.json();
-      statusEl.textContent = res.ok ? '✅ Película guardada' : `❌ Error: ${data.error}`;
+      setStatus(res.ok ? 'Película guardada' : data.error, res.ok);
       if (res.ok) loadMovies();
     });
 
-    // Crear reseña (POST /api/movies/:movieId/reviews)
+    // Editar película (PUT /api/movies/:id)
+    async function editMovieYear(id) {
+      const newYear = document.getElementById(`year-${id}`).value;
+      if (!newYear) return;
+
+      const res = await fetch(`/api/movies/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ year: Number(newYear) })
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        setStatus(`Error ${res.status}: ${text}`, false);
+        return;
+      }
+
+      setStatus('Año actualizado correctamente', true);
+      loadMovies();
+    }
+
+    // Eliminar película (DELETE /api/movies/:id)
+    async function deleteMovie(id) {
+      if (!confirm('¿Seguro que quieres borrar esta película?')) return;
+      const res = await fetch(`/api/movies/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      setStatus(res.ok ? 'Película eliminada' : data.error, res.ok);
+      if (res.ok) loadMovies();
+    }
+
+    // Publicar reseña (POST /api/movies/:id/reviews)
     async function addReview(e, movieId) {
       e.preventDefault();
       const res = await fetch(`/api/movies/${movieId}/reviews`, {
@@ -91,10 +205,19 @@
         })
       });
       const data = await res.json();
-      statusEl.textContent = res.ok ? '✅ Reseña publicada' : `❌ Error: ${data.error}`;
+      setStatus(res.ok ? 'Reseña publicada' : data.error, res.ok);
       if (res.ok) loadMovies();
     }
 
+    // Borrar reseña (DELETE /api/reviews/:id)
+    async function deleteReview(reviewId) {
+      const res = await fetch(`/api/reviews/${reviewId}`, { method: 'DELETE' });
+      const data = await res.json();
+      setStatus(res.ok ? 'Reseña eliminada' : data.error, res.ok);
+      if (res.ok) loadMovies();
+    }
+
+    loadWatchlist();
     loadMovies();
   </script>
 </body>

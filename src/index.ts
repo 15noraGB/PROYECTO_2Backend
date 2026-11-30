@@ -5,6 +5,7 @@ import { connectDb } from './config/db.ts';
 import authRoutes from './routes/auth.routes.ts';
 import movieRoutes from './routes/movie.routes.ts';
 import reviewRoutes from './routes/review.routes.ts';
+import watchlistRoutes from './routes/watchlist.routes.ts';
 
 const app: Express = express();
 
@@ -32,6 +33,7 @@ app.use(session({
 app.use('/api', authRoutes);
 app.use('/api', movieRoutes);
 app.use('/api', reviewRoutes);
+app.use('/api', watchlistRoutes);
 // 5. Servir archivos estáticos desde la carpeta public (HTML, CSS, JS)
 app.use(express.static('public'));
 
