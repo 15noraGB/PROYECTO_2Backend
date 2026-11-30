@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CineTrack - Prueba de Catálogo y Reseñas</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 700px; margin: 30px auto; padding: 20px; }
+    form, .movie-card { border: 1px solid #ccc; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+    input, textarea, button { display: block; width: 100%; margin-top: 8px; padding: 8px; box-sizing: border-box; }
+    button { background: #111; color: #fff; border: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Catálogo CineTrack</h1>
+  <p><a href="/login.html">Ir a Login</a> | <a href="/profile.html">Ir a Mi Perfil</a></p>
+
+  <!-- Formulario POST /api/movies -->
+  <form id="movieForm">
+    <h3>Añadir nueva película (requiere sesión)</h3>
+    <input type="text" id="title" placeholder="Título (ej. Interstellar)" required>
+    <input type="number" id="year" placeholder="Año (ej. 2014)" required>
+    <input type="text" id="genre" placeholder="Género (ej. Ciencia Ficción)" required>
+    <input type="text" id="director" placeholder="Director (ej. Christopher Nolan)" required>
+    <button type="submit">Guardar película</button>
+  </form>
+
+  <p id="status"></p>
+  <div id="moviesList"></div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const moviesList = document.getElementById('moviesList');
+
+    // Cargar películas (GET /api/movies) y sus reseñas (GET /api/movies/:id/reviews)
+    async function loadMovies() {
+      const res = await fetch('/api/movies');
+      const movies = await res.json();
+      moviesList.innerHTML = '';
+
+      for (const m of movies) {
+        const revRes = await fetch(`/api/movies/${m._id}/reviews`);
+        const reviews = await revRes.json();
+
+        const div = document.createElement('div');
+        div.className = 'movie-card';
+        div.innerHTML = `
+          <h3>${m.title} (${m.year})</h3>
+          <p><strong>Director:</strong> ${m.director} | <strong>Género:</strong> ${m.genre}</p>
+          <p><em>ID: ${m._id}</em></p>
+          <h4>Reseñas (${reviews.length}):</h4>
+          <ul>
+            ${reviews.map(r => `<li><strong>${r.user?.username ?? 'Usuario'}</strong> (${r.rating}/10): ${r.comment}</li>`).join('')}
+          </ul>
+          <form onsubmit="addReview(event, '${m._id}')">
+            <input type="number" id="rating-${m._id}" min="1" max="10" placeholder="Nota (1-10)" required>
+            <input type="text" id="comment-${m._id}" placeholder="Escribe tu reseña..." required>
+            <button type="submit">Publicar reseña</button>
+          </form>
+        `;
+        moviesList.appendChild(div);
+      }
+    }
+
+    // Crear película (POST /api/movies)
+    document.getElementById('movieForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/movies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: document.getElementById('title').value,
+          year: Number(document.getElementById('year').value),
+          genre: document.getElementById('genre').value,
+          director: document.getElementById('director').value
+        })
+      });
+      const data = await res.json();
+      statusEl.textContent = res.ok ? '✅ Película guardada' : `❌ Error: ${data.error}`;
+      if (res.ok) loadMovies();
+    });
+
+    // Crear reseña (POST /api/movies/:movieId/reviews)
+    async function addReview(e, movieId) {
+      e.preventDefault();
+      const res = await fetch(`/api/movies/${movieId}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rating: Number(document.getElementById(`rating-${movieId}`).value),
+          comment: document.getElementById(`comment-${movieId}`).value
+        })
+      });
+      const data = await res.json();
+      statusEl.textContent = res.ok ? '✅ Reseña publicada' : `❌ Error: ${data.error}`;
+      if (res.ok) loadMovies();
+    }
+
+    loadMovies();
+  </script>
+</body>
+</html>
