@@ -1,11 +1,50 @@
 import { Router, type Request, type Response } from 'express';
 import { MovieModel } from '../models/movie.model.ts';
 import { requireAuth } from '../middlewares/auth.middleware.ts';
+import { searchTmdbMovies, getTmdbMovieDetails } from '../services/tmdb.service.ts';
 
 const router = Router();
 
 // 1. Listar películas (con filtro opcional por género o búsqueda por título)
 // Ejemplo: GET /api/movies?genre=Ciencia%20Ficción&search=Inception
+
+// Buscar películas en TMDB
+router.get('/movies/tmdb/search', async (req, res) => {
+  try {
+    const query = String(req.query.q ?? '').trim();
+    if (!query) {
+      return res.json([]);
+    }
+    const results = await searchTmdbMovies(query);
+    res.json(results);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Error al buscar en TMDB' });
+  }
+});
+
+// Importar una película de TMDB a MongoDB Atlas
+router.post('/movies/tmdb/import', async (req, res) => {
+  try {
+    const { tmdbId } = req.body;
+    if (!tmdbId) {
+      return res.status(400).json({ error: 'Falta el tmdbId de la película' });
+    }
+
+    const details = await getTmdbMovieDetails(Number(tmdbId));
+
+    // Evitar duplicados si ya se importó antes
+    const existing = await MovieModel.findOne({ title: details.title, year: details.year });
+    if (existing) {
+      return res.json(existing);
+    }
+
+    const created = await MovieModel.create(details);
+    res.status(201).json(created);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Error al importar la película desde TMDB' });
+  }
+});
+
 router.get('/movies', async (req: Request, res: Response) => {
   try {
     const filter: Record<string, any> = {};
