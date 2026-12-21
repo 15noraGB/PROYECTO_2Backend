@@ -5,10 +5,6 @@ import { searchTmdbMovies, getTmdbMovieDetails } from '../services/tmdb.service.
 
 const router = Router();
 
-// 1. Listar películas (con filtro opcional por género o búsqueda por título)
-// Ejemplo: GET /api/movies?genre=Ciencia%20Ficción&search=Inception
-
-// Buscar películas en TMDB
 router.get('/movies/tmdb/search', async (req, res) => {
   try {
     const query = String(req.query.q ?? '').trim();
@@ -21,8 +17,6 @@ router.get('/movies/tmdb/search', async (req, res) => {
     res.status(500).json({ error: err.message || 'Error al buscar en TMDB' });
   }
 });
-
-// Importar una película de TMDB a MongoDB Atlas
 router.post('/movies/tmdb/import', async (req, res) => {
   try {
     const { tmdbId } = req.body;
@@ -32,7 +26,6 @@ router.post('/movies/tmdb/import', async (req, res) => {
 
     const details = await getTmdbMovieDetails(Number(tmdbId));
 
-    // Evitar duplicados si ya se importó antes
     const existing = await MovieModel.findOne({ title: details.title, year: details.year });
     if (existing) {
       return res.json(existing);
@@ -63,7 +56,6 @@ router.get('/movies', async (req: Request, res: Response) => {
   }
 });
 
-// 2. Obtener el detalle de una película concreta por su ID
 router.get('/movies/:id', async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
@@ -79,7 +71,6 @@ router.get('/movies/:id', async (req: Request, res: Response) => {
   }
 });
 
-// 3. Crear una nueva película (ruta protegida)
 router.post('/movies', requireAuth, async (req: Request, res: Response) => {
   try {
     const { title, year, genre, director, synopsis } = req.body;
@@ -102,7 +93,6 @@ router.post('/movies', requireAuth, async (req: Request, res: Response) => {
   }
 });
 
-// 4. Editar una película existente (ruta protegida)
 router.put('/movies/:id', requireAuth, async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
@@ -121,7 +111,6 @@ router.put('/movies/:id', requireAuth, async (req: Request, res: Response) => {
   }
 });
 
-// 5. Eliminar una película (ruta protegida)
 router.delete('/movies/:id', requireAuth, async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);

@@ -4,7 +4,6 @@ import { requireAuth } from '../middlewares/auth.middleware.ts';
 
 const router = Router();
 
-// Obtener todas las reseñas de una película concreta
 router.get('/movies/:movieId/reviews', async (req: Request, res: Response) => {
   try {
     const movieId = String(req.params.movieId);
@@ -17,7 +16,6 @@ router.get('/movies/:movieId/reviews', async (req: Request, res: Response) => {
   }
 });
 
-// Publicar una reseña (ruta protegida: coge el userId directo de la sesión)
 router.post('/movies/:movieId/reviews', requireAuth, async (req: Request, res: Response) => {
   try {
     const movieId = String(req.params.movieId);
@@ -41,7 +39,6 @@ router.post('/movies/:movieId/reviews', requireAuth, async (req: Request, res: R
   }
 });
 
-// Borrar una reseña propia (ruta protegida)
 router.delete('/reviews/:id', requireAuth, async (req: Request, res: Response) => {
   try {
     const reviewId = String(req.params.id);

@@ -1,7 +1,6 @@
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500';
 
-// Mapa de IDs de género de TMDB a español
 const GENRE_MAP: Record<number, string> = {
   28: 'Acción',
   12: 'Aventura',

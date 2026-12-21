@@ -4,7 +4,6 @@ import { requireAuth } from '../middlewares/auth.middleware.ts';
 
 const router = Router();
 
-// 1. Obtener la lista personal del usuario conectado (con los datos de cada película)
 router.get('/watchlist', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = String((req.session as any).userId);
@@ -17,7 +16,6 @@ router.get('/watchlist', requireAuth, async (req: Request, res: Response) => {
   }
 });
 
-// 2. Añadir una película a la lista o actualizar su estado ('pending' | 'watched')
 router.post('/watchlist', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = String((req.session as any).userId);
@@ -39,7 +37,6 @@ router.post('/watchlist', requireAuth, async (req: Request, res: Response) => {
   }
 });
 
-// 3. Quitar una película de la lista personal
 router.delete('/watchlist/:movieId', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = String((req.session as any).userId);

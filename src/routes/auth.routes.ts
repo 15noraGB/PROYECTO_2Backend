@@ -5,7 +5,6 @@ import { requireAuth } from '../middlewares/auth.middleware.ts';
 
 const router = Router();
 
-// 1. Registro
 router.post('/register', async (req: Request, res: Response) => {
   try {
     const { username, email, password } = req.body;
@@ -20,7 +19,6 @@ router.post('/register', async (req: Request, res: Response) => {
   }
 });
 
-// 2. Login
 router.post('/login', async (req: Request, res: Response) => {
   try {
     const { username, password } = req.body;
@@ -35,7 +33,6 @@ router.post('/login', async (req: Request, res: Response) => {
     (req.session as any).username = user.username;
     (req.session as any).userId = user.id;
 
-    // Forzamos guardar la sesión antes de responder para evitar carreras al redirigir
     req.session.save(() => {
       res.json({ loggedIn: true, username: user.username });
     });
@@ -44,7 +41,6 @@ router.post('/login', async (req: Request, res: Response) => {
   }
 });
 
-// 3. Perfil protegido
 router.get('/me', requireAuth, (req: Request, res: Response) => {
   res.json({
     username: (req.session as any).username,
@@ -52,7 +48,6 @@ router.get('/me', requireAuth, (req: Request, res: Response) => {
   });
 });
 
-// 4. Logout
 router.post('/logout', (req: Request, res: Response) => {
   req.session.destroy(() => {
     res.clearCookie('connect.sid');

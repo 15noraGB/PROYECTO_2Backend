@@ -14,7 +14,6 @@ const watchlistSchema = new Schema<IWatchlistItem>({
   updatedAt: { type: Date, default: Date.now }
 });
 
-// Evita que un mismo usuario añada dos veces la misma película a su lista
 watchlistSchema.index({ user: 1, movie: 1 }, { unique: true });
 
 export const WatchlistModel = model<IWatchlistItem>('Watchlist', watchlistSchema);
